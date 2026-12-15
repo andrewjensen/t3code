@@ -878,6 +878,8 @@ type SidebarThreadRowProps = {
   activeGroup?: boolean | undefined;
   /** Outline rows: the group's color, drawn behind the row. */
   groupTint?: ProjectIconColor | undefined;
+  /** Folder rows under a task: the project name and pull request follow the title. */
+  taskRow?: boolean | undefined;
   layout: SidebarRowLayout;
   navigationParent?: string | undefined;
   /** Read by the list motion, which fades a row that moves into or out of Working. */
@@ -1963,6 +1965,15 @@ export const SidebarThreadRow = memo(function SidebarThreadRow(props: SidebarThr
             {outline ? projectFavicon : null}
             {draftIndicator}
             {title}
+            {props.taskRow && props.projectDisplayName ? (
+              <span
+                className="max-w-[30%] min-w-0 shrink-[4] truncate text-secondary-label text-xs"
+                dir={textDirection(props.projectDisplayName)}
+              >
+                {props.projectDisplayName}
+              </span>
+            ) : null}
+            {props.taskRow ? prBadge : null}
             {outline ? (
               // The title keeps most of the line: a long machine name truncates first.
               <span className="flex max-w-[40%] min-w-0 items-center gap-1.5">
