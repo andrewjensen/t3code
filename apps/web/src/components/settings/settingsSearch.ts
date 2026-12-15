@@ -1043,6 +1043,12 @@ const SETTINGS_SEARCH_ITEMS = [
     ],
   },
   {
+    id: "sidebar-organization",
+    title: msg("Sidebar organization"),
+    to: "/settings/threads",
+    searchTerms: [msg("Sidebar"), msg("tasks projects group threads jira")],
+  },
+  {
     id: "add-project-starts-in",
     title: msg("Add project starts in"),
     to: "/settings/threads",

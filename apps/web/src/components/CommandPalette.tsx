@@ -88,8 +88,10 @@ import {
   TextSearchIcon,
   UserPlusIcon,
   WorkflowIcon,
+  ListChecksIcon,
 } from "lucide-react";
 import { openThreadFind } from "./chat/threadFindStore";
+import { openNewTaskDialog } from "./tasks/NewTaskDialog";
 import { preloadThreadPullRequestsPanel } from "./chat/rightPanelSurfacePreload";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -1960,6 +1962,19 @@ function OpenCommandPaletteDialog(props: {
     },
   };
   actionItems.push(addProjectAction);
+
+  if (environments.some((environment) => environment.serverConfig !== null)) {
+    actionItems.push({
+      kind: "action",
+      value: "action:new-task",
+      searchTerms: ["new task", "create task", "task", "jira", "ticket"],
+      title: gt`New task`,
+      icon: <ListChecksIcon className={ITEM_ICON_CLASS} />,
+      run: async () => {
+        openNewTaskDialog();
+      },
+    });
+  }
 
   if (wslAddProjectEnvironmentOption) {
     actionItems.push({

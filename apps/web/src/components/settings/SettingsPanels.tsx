@@ -29,6 +29,7 @@ import {
   MIN_SIDEBAR_AUTO_SETTLE_AFTER_DAYS,
   type ResponseStreamingMode,
   type QuitConfirmationMode,
+  SidebarOrganization,
   SidebarProjectSortOrder,
   ScreenReaderAnnouncements,
   ToolCallVisibility,
@@ -163,6 +164,11 @@ const SIDEBAR_PROJECT_SORT_ORDER_LABELS: Record<SidebarProjectSortOrder, string>
   manual: msg("Manual"),
 };
 const isSidebarProjectSortOrder = Schema.is(SidebarProjectSortOrder);
+const SIDEBAR_ORGANIZATION_LABELS: Record<SidebarOrganization, string> = {
+  tasks: msg("Tasks"),
+  projects: msg("Projects"),
+};
+const isSidebarOrganization = Schema.is(SidebarOrganization);
 
 const TIMESTAMP_FORMAT_LABELS = {
   locale: msg("System default"),
@@ -2093,6 +2099,53 @@ export function ThreadsSettingsPanel() {
 
   return (
     <SettingsPageContainer>
+      {isProjectScope ? null : (
+        <SettingsSection id="sidebar-organization" title={gt`Sidebar`}>
+          <SettingsRow
+            {...setting("sidebar-organization")}
+            description={<T>Group sidebar threads under the tasks you create, or by project.</T>}
+            resetAction={
+              settings.sidebarOrganization !== DEFAULT_UNIFIED_SETTINGS.sidebarOrganization ? (
+                <SettingResetButton
+                  ariaLabel={gt`Reset sidebar organization to default`}
+                  onClick={() =>
+                    updateSettings({
+                      sidebarOrganization: DEFAULT_UNIFIED_SETTINGS.sidebarOrganization,
+                    })
+                  }
+                />
+              ) : null
+            }
+            control={
+              <Select
+                value={settings.sidebarOrganization}
+                onValueChange={(value) => {
+                  if (isSidebarOrganization(value)) {
+                    updateSettings({ sidebarOrganization: value });
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  className="w-full sm:w-44"
+                  aria-label={gt`Sidebar organization`}
+                >
+                  <SelectValue>
+                    {messages(SIDEBAR_ORGANIZATION_LABELS[settings.sidebarOrganization])}
+                  </SelectValue>
+                </SelectTrigger>
+                <SelectPopup align="end" alignItemWithTrigger={false}>
+                  {SidebarOrganization.literals.map((organization) => (
+                    <SelectItem hideIndicator key={organization} value={organization}>
+                      {messages(SIDEBAR_ORGANIZATION_LABELS[organization])}
+                    </SelectItem>
+                  ))}
+                </SelectPopup>
+              </Select>
+            }
+          />
+        </SettingsSection>
+      )}
       <SettingsSection id="new-projects" title={gt`New projects`}>
         <SettingsRow
           serverScoped
