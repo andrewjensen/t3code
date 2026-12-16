@@ -261,6 +261,7 @@ import {
   SidebarTaskDivider,
   SidebarTaskDoneToggle,
   SidebarTaskEmptyRow,
+  SidebarTaskGroup,
   SidebarTaskHeader,
   SidebarTaskSnoozedToggle,
   sidebarTaskRowId,
@@ -4118,10 +4119,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                           onNewTask={openNewTaskDialog}
                         />,
                       );
-                      const pushTaskGroup = (group: typeof taskGroups.noTask) => {
+                      const taskGroupItems = (group: typeof taskGroups.noTask) => {
+                        const groupItems: ReactNode[] = [];
                         const rowId = sidebarTaskRowId(group.task);
                         const collapsed = taskTree.isCollapsed(group.task) && !isSearchingThreads;
-                        items.push(
+                        groupItems.push(
                           <SidebarTaskHeader
                             key={rowId}
                             group={group}
@@ -4136,7 +4138,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             (section) => group.sections[section],
                           ).find((thread) => threadShellKey(thread) === routeRowThreadKey);
                           if (routeThread) {
-                            items.push(
+                            groupItems.push(
                               renderThreadRow(
                                 routeThread,
                                 sectionByThreadKey.get(routeRowThreadKey!) ?? "active",
@@ -4145,23 +4147,25 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                               ),
                             );
                           }
-                          return;
+                          return groupItems;
                         }
                         if (group.threadCount === 0) {
-                          items.push(<SidebarTaskEmptyRow key={`${rowId}:empty`} />);
-                          return;
+                          groupItems.push(<SidebarTaskEmptyRow key={`${rowId}:empty`} />);
+                          return groupItems;
                         }
                         let previousSection = false;
                         for (const section of TASK_SECTIONS) {
                           const sectionThreads = group.sections[section];
                           if (sectionThreads.length === 0) continue;
                           if (previousSection) {
-                            items.push(<SidebarTaskDivider key={`${rowId}:${section}:divider`} />);
+                            groupItems.push(
+                              <SidebarTaskDivider key={`${rowId}:${section}:divider`} />,
+                            );
                           }
                           previousSection = true;
                           if (section === "snoozed") {
                             const open = taskTree.isSnoozedOpen(group.task) || isSearchingThreads;
-                            items.push(
+                            groupItems.push(
                               <SidebarTaskSnoozedToggle
                                 key={`${rowId}:snoozed`}
                                 rowId={rowId}
@@ -4173,10 +4177,17 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                             if (!open) continue;
                           }
                           for (const thread of sectionThreads) {
-                            items.push(renderThreadRow(thread, section, rowId, true));
+                            groupItems.push(renderThreadRow(thread, section, rowId, true));
                           }
                         }
+                        return groupItems;
                       };
+                      const pushTaskGroup = (group: typeof taskGroups.noTask) =>
+                        items.push(
+                          <SidebarTaskGroup key={sidebarTaskRowId(group.task)} task={group.task}>
+                            {taskGroupItems(group)}
+                          </SidebarTaskGroup>,
+                        );
                       if (taskGroups.noTask.threadCount > 0) pushTaskGroup(taskGroups.noTask);
                       for (const group of taskGroups.inProgress) pushTaskGroup(group);
                       if (taskGroups.done.length > 0) {

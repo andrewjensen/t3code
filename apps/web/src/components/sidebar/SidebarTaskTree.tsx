@@ -3,7 +3,7 @@ import { isThreadWorking } from "@t3tools/client-runtime/state/thread-inbox";
 import { ChevronDownIcon, CircleCheckIcon, CircleIcon, PlusIcon } from "lucide-react";
 import { T, useGT } from "gt-react";
 import * as Schema from "effect/Schema";
-import { memo, useState } from "react";
+import { memo, useState, type ReactNode } from "react";
 
 import { useLocalStorage } from "~/hooks/useLocalStorage";
 import { cn } from "~/lib/utils";
@@ -88,11 +88,8 @@ export const SidebarTaskHeader = memo(function SidebarTaskHeader(props: {
   const title = task?.title ?? gt`No task`;
   const activity = taskActivity(group);
   return (
-    <li data-testid="sidebar-task" className="group/task relative mt-2 list-none first:mt-0">
-      <div
-        className="flex h-8 items-center gap-1 rounded-(--control-radius) border-s-2 border-transparent pe-(--sidebar-row-content-inset) hover:bg-sidebar-row-hover"
-        style={task ? { borderInlineStartColor: TASK_COLOR_HEX[task.color] } : undefined}
-      >
+    <li data-testid="sidebar-task" className="group/task list-none">
+      <div className="flex h-8 items-center gap-1 rounded-(--control-radius) ps-0.5 pe-(--sidebar-row-content-inset) hover:bg-sidebar-row-hover">
         <button
           type="button"
           data-sidebar-row={rowId}
@@ -167,6 +164,22 @@ export const SidebarTaskHeader = memo(function SidebarTaskHeader(props: {
     </li>
   );
 });
+
+/** A task's header and rows, with its color as a stripe down the whole group. */
+export function SidebarTaskGroup(props: { task: EnvironmentTask | null; children: ReactNode }) {
+  return (
+    <li className="relative mt-2 list-none">
+      {props.task ? (
+        <div
+          aria-hidden
+          className="absolute inset-y-0 start-0 w-0.5"
+          style={{ backgroundColor: TASK_COLOR_HEX[props.task.color] }}
+        />
+      ) : null}
+      <ul className="ps-1">{props.children}</ul>
+    </li>
+  );
+}
 
 export function SidebarTaskDivider() {
   return <li aria-hidden className="mx-3 my-0.5 h-px list-none bg-sidebar-border/60" />;
