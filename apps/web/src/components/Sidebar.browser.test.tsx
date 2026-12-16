@@ -111,6 +111,17 @@ function project(id: string): Project {
   };
 }
 
+const PROJECT_SIDEBAR_SETTINGS = {
+  ...DEFAULT_CLIENT_SETTINGS,
+  sidebarOrganization: "projects" as const,
+};
+
+function projectSidebarSettings(): Disposable {
+  const previousSettings = getClientSettings();
+  __setClientSettingsForTests(PROJECT_SIDEBAR_SETTINGS);
+  return { [Symbol.dispose]: () => __setClientSettingsForTests(previousSettings) };
+}
+
 describe("sidebar header new thread", () => {
   it.each([
     { mode: "normal", count: 2, shift: false, picker: true },
@@ -120,7 +131,7 @@ describe("sidebar header new thread", () => {
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
     __setClientSettingsForTests({
-      ...DEFAULT_CLIENT_SETTINGS,
+      ...PROJECT_SIDEBAR_SETTINGS,
       boringSidebarEnabled: scenario.mode === "boring",
     });
     const projects = [project("active"), project("idle")].slice(0, scenario.count);
@@ -168,7 +179,7 @@ describe("sidebar numbered jumps", () => {
     stack.defer(() => useComposerDraftStore.setState(initial, true));
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    __setClientSettingsForTests(PROJECT_SIDEBAR_SETTINGS);
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("Linux x86_64");
     const web = project("web");
     vi.mocked(useProjects).mockReturnValue([web]);
@@ -313,7 +324,7 @@ describe("sidebar render isolation", () => {
 
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarProjectSortOrder: "manual" });
+    __setClientSettingsForTests({ ...PROJECT_SIDEBAR_SETTINGS, sidebarProjectSortOrder: "manual" });
 
     const previousScopeKeys = useUiStateStore.getState().sidebarProjectScopeKeys;
     useUiStateStore.getState().setSidebarProjectScopeKeys([]);
@@ -472,7 +483,7 @@ describe("sidebar render isolation", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarWorkingShelfEnabled: false });
+    __setClientSettingsForTests({ ...PROJECT_SIDEBAR_SETTINGS, sidebarWorkingShelfEnabled: false });
 
     const activeProject = project("active");
     const threads = ["aa", "ba", "ca", "da"].map((activeOrderKey, index) => ({
@@ -580,7 +591,7 @@ describe("sidebar settle sweep", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarWorkingShelfEnabled: false });
+    __setClientSettingsForTests({ ...PROJECT_SIDEBAR_SETTINGS, sidebarWorkingShelfEnabled: false });
 
     const activeProject = project("active");
     const threads = ["aa", "ba", "ca", "da"].map((activeOrderKey, index) => ({
@@ -703,6 +714,7 @@ describe("sidebar thread click", () => {
 
 describe("sidebar settled pagination", () => {
   it("retries a failed page without revealing another one", async () => {
+    using _settings = projectSidebarSettings();
     // Threads below `loaded` are listed; a page past them fails while `failing` is set.
     let loaded = 0;
     let failing = false;
@@ -778,6 +790,7 @@ describe("sidebar settled pagination", () => {
 
   // regression: #55393 one offline environment's failed page blocked revealing rows other environments already loaded
   it("reveals loaded rows while another environment's page has failed", async () => {
+    using _settings = projectSidebarSettings();
     const originalShelf = vi.mocked(shelfHooks.useOlderSettledShelf).getMockImplementation()!;
     using _shelf = vi.spyOn(shelfHooks, "useOlderSettledShelf").mockImplementation((input) => ({
       ...originalShelf(input),
@@ -1058,7 +1071,7 @@ describe("sidebar thread card layout", () => {
     stack.defer(() => style.remove());
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests({ ...DEFAULT_CLIENT_SETTINGS, sidebarRowLayout: layout });
+    __setClientSettingsForTests({ ...PROJECT_SIDEBAR_SETTINGS, sidebarRowLayout: layout });
     const shortProject = project("web");
     const longName = "a-project-name-long-enough-to-crowd-any-line-it-is-placed-on";
     const remoteId = EnvironmentId.make("remote");
@@ -1256,7 +1269,7 @@ describe("sidebar thread card layout", () => {
     using stack = new DisposableStack();
     const previousSettings = getClientSettings();
     stack.defer(() => __setClientSettingsForTests(previousSettings));
-    __setClientSettingsForTests(DEFAULT_CLIENT_SETTINGS);
+    __setClientSettingsForTests(PROJECT_SIDEBAR_SETTINGS);
     const proj = project("t3code");
     const workingWithSubagents = makeThreadFixture({
       environmentId: proj.environmentId,
@@ -1355,6 +1368,7 @@ describe("sidebar thread card layout", () => {
 describe("sidebar thread group collapse", () => {
   // regression: #51884 toggling a group in Snoozed collapsed the same group in Active above it
   it("expands a group in Snoozed without collapsing it in Active", async () => {
+    using _settings = projectSidebarSettings();
     using stack = new DisposableStack();
     for (const key of ["t3code:sidebar:collapsed-groups", "t3code:sidebar:snoozed-expanded"]) {
       const previous = window.localStorage.getItem(key);

@@ -498,6 +498,16 @@ import {
   HomeWidgetListInput,
   HomeWidgetListResult,
 } from "./homeWidget.ts";
+import {
+  Task,
+  TaskAssignThreadInput,
+  TaskAssignThreadResult,
+  TaskCreateInput,
+  TaskError,
+  TaskListInput,
+  TaskListResult,
+  TaskUpdateInput,
+} from "./task.ts";
 import { SecretRequestAnswerInput, SecretRequestError } from "./secretRequest.ts";
 import { AgentFeedbackAnswerInput, AgentFeedbackRequestError } from "./agentFeedback.ts";
 import {
@@ -710,6 +720,10 @@ export const WS_METHODS = {
   homeWidgetsSubscribe: "homeWidgets.subscribe",
   homeWidgetsDelete: "homeWidgets.delete",
   homeWidgetsApplyEdits: "homeWidgets.applyEdits",
+  tasksSubscribe: "tasks.subscribe",
+  tasksCreate: "tasks.create",
+  tasksUpdate: "tasks.update",
+  tasksAssignThread: "tasks.assignThread",
   scheduledTasksUpsert: "scheduledTasks.upsert",
   scheduledTasksSetEnabled: "scheduledTasks.setEnabled",
   scheduledTasksDelete: "scheduledTasks.delete",
@@ -2692,6 +2706,31 @@ const WsHomeWidgetsApplyEditsRpc = Rpc.make(WS_METHODS.homeWidgetsApplyEdits, {
   error: Schema.Union([HomeWidgetError, EnvironmentAuthorizationError]),
 });
 
+const WsTasksSubscribeRpc = Rpc.make(WS_METHODS.tasksSubscribe, {
+  payload: TaskListInput,
+  success: TaskListResult,
+  error: Schema.Union([TaskError, EnvironmentAuthorizationError]),
+  stream: true,
+});
+
+const WsTasksCreateRpc = Rpc.make(WS_METHODS.tasksCreate, {
+  payload: TaskCreateInput,
+  success: Task,
+  error: Schema.Union([TaskError, EnvironmentAuthorizationError]),
+});
+
+const WsTasksUpdateRpc = Rpc.make(WS_METHODS.tasksUpdate, {
+  payload: TaskUpdateInput,
+  success: Task,
+  error: Schema.Union([TaskError, EnvironmentAuthorizationError]),
+});
+
+const WsTasksAssignThreadRpc = Rpc.make(WS_METHODS.tasksAssignThread, {
+  payload: TaskAssignThreadInput,
+  success: TaskAssignThreadResult,
+  error: Schema.Union([TaskError, EnvironmentAuthorizationError]),
+});
+
 const WsGuestShareCreateRpc = Rpc.make(WS_METHODS.guestShareCreate, {
   payload: GuestShareCreateInput,
   success: GuestShareCreateResult,
@@ -2849,6 +2888,10 @@ export const WsRpcGroup = RpcGroup.make(
   WsHomeWidgetsSubscribeRpc,
   WsHomeWidgetsDeleteRpc,
   WsHomeWidgetsApplyEditsRpc,
+  WsTasksSubscribeRpc,
+  WsTasksCreateRpc,
+  WsTasksUpdateRpc,
+  WsTasksAssignThreadRpc,
   WsScheduledTasksUpsertRpc,
   WsScheduledTasksSetEnabledRpc,
   WsScheduledTasksDeleteRpc,

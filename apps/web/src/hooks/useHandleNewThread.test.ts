@@ -269,6 +269,10 @@ vi.mock("../state/server", () => ({
   environmentServerConfigsAtom: {},
   primaryServerSettingsAtom: "primary-settings",
 }));
+vi.mock("../tasks/taskState", () => ({
+  assignThreadToTask: async () => {},
+  resolveNewThreadTaskId: () => null,
+}));
 vi.mock("../threadRoutes", () => ({
   resolveThreadRouteTarget: () => testState.openDraftRoute,
 }));

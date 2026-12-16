@@ -47,6 +47,7 @@ import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { trackPendingWorkspaceDefault } from "../lib/draftWorkspaceDefaults";
 import { peekT3ProjectFile, readT3ProjectFile } from "../lib/t3ProjectFileDefaults";
 import { appAtomRegistry } from "../rpc/atomRegistry";
+import { assignThreadToTask, resolveNewThreadTaskId, type TaskRef } from "../tasks/taskState";
 import { environmentSummaries } from "../state/presentation";
 import { environmentServerConfigsAtom } from "../state/server";
 import { resolveThreadRouteTarget } from "../threadRoutes";
@@ -54,6 +55,7 @@ import { legacyProjectCwdPreferenceKey, useUiStateStore } from "../uiStateStore"
 import { getClientSettings, useClientSettings } from "./useSettings";
 import { getLocalStorageItem, useLocalStorage } from "./useLocalStorage";
 import * as Schema from "effect/Schema";
+import { msg } from "gt-react";
 import { useAtomValue } from "@effect/atom-react";
 import { defaultProjectFallbackReadyAtom } from "../state/projects";
 import { useThreadRouteTarget } from "./useThreadRouteTarget";
@@ -104,7 +106,7 @@ export function createNewThreadHandler(router: AnyRouter) {
     return resolveThreadRouteTarget(currentRouteParams);
   };
 
-  return (
+  const openNewThread = (
     projectRef: ScopedProjectRef,
     options?: {
       branch?: string | null;
@@ -119,6 +121,8 @@ export function createNewThreadHandler(router: AnyRouter) {
        * never the project's ordinary draft, and an ordinary call never opens or changes it.
        */
       group?: ThreadGroup;
+      /** The task the new thread joins. Absent, it joins the open thread's task. */
+      task?: TaskRef | null;
     },
   ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {
     const projects = readProjects();
@@ -442,6 +446,33 @@ export function createNewThreadHandler(router: AnyRouter) {
       });
       return { draftId, threadId };
     })();
+  };
+
+  return (...args: Parameters<typeof openNewThread>) => {
+    const [projectRef, options] = args;
+    const routeTarget = getCurrentRouteTarget();
+    const routeDraft =
+      routeTarget?.kind === "draft"
+        ? useComposerDraftStore.getState().getDraftSession(routeTarget.draftId)
+        : null;
+    const sourceThreadRef =
+      routeTarget?.kind === "server"
+        ? routeTarget.threadRef
+        : routeDraft
+          ? scopeThreadRef(routeDraft.environmentId, routeDraft.threadId)
+          : null;
+    const taskId = resolveNewThreadTaskId(projectRef, options?.task, sourceThreadRef);
+    return openNewThread(...args).then((opened) => {
+      if (opened) {
+        void assignThreadToTask(
+          projectRef.environmentId,
+          opened.threadId,
+          taskId,
+          msg("Could not add the thread to its task"),
+        );
+      }
+      return opened;
+    });
   };
 }
 

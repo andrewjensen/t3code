@@ -25,6 +25,8 @@ export type ThreadActionMenuId =
   | "regenerate-title"
   | "mark-unread"
   | "organize"
+  | "task"
+  | `task:${string}`
   | "hand-off"
   | "share-guest"
   | "move-workspace"
@@ -155,7 +157,15 @@ export type SidebarThreadMenuState = Omit<
   readonly supports: Omit<ThreadActionMenuState["supports"], "autoSettleOptOut">;
   /** Delete asks first only while the confirm setting is on, so only then does it read Delete…. */
   readonly confirmsDelete: boolean;
+  /** The in-progress tasks the thread can move to; absent where tasks are not shown. */
+  readonly taskChoices?: {
+    readonly currentTaskKey: string | null;
+    readonly tasks: ReadonlyArray<{ readonly key: string; readonly title: string }>;
+  };
 };
+
+/** `task:` followed by the task key, or `task:none` for No task. */
+export const NO_TASK_MENU_ID = "task:none";
 
 /**
  * Local navigation, read markers, and copying remain available to read-only clients. Organize and
@@ -165,6 +175,7 @@ export function threadActionRequiresOperate(action: ThreadActionMenuId): boolean
   return ![
     "find",
     "organize",
+    "task",
     "hand-off",
     "popout",
     "new-thread-on-branch",
@@ -410,6 +421,7 @@ export function buildSidebarThreadMenuItems(
       ? [{ id: "mark-unread" as const, label: resolve(msg("Mark unread")) }]
       : []),
   ];
+  const taskChoices = state.taskChoices;
   const organize: ReadonlyArray<ContextMenuItem<ThreadActionMenuId>> = [
     ...(state.grouped !== undefined
       ? [
@@ -482,6 +494,27 @@ export function buildSidebarThreadMenuItems(
         },
         organize,
       ),
+      ...(taskChoices
+        ? [
+            {
+              id: "task" as const,
+              label: resolve(msg("Move to task")),
+              children: [
+                {
+                  id: NO_TASK_MENU_ID as ThreadActionMenuId,
+                  label: resolve(msg("No task")),
+                  checked: taskChoices.currentTaskKey === null,
+                },
+                ...taskChoices.tasks.map((task, index) => ({
+                  id: `task:${task.key}` as const,
+                  label: task.title,
+                  checked: taskChoices.currentTaskKey === task.key,
+                  separatorBefore: index === 0,
+                })),
+              ],
+            },
+          ]
+        : []),
     ],
     [
       ...(state.canPopout

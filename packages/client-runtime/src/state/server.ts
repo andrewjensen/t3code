@@ -2258,6 +2258,10 @@ export function createServerEnvironmentAtoms<R, E>(
       label: "environment-data:server:home-widgets:live",
       tag: WS_METHODS.homeWidgetsSubscribe,
     }),
+    tasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {
+      label: "environment-data:server:tasks:live",
+      tag: WS_METHODS.tasksSubscribe,
+    }),
     // A cold transcript scan is measured in seconds, so persist settled daily summaries
     // locally and keep results warm across window switches and revisits. Automatic reads
     // allow the server to reuse a recent superset scan; explicit Refresh forces a fresh scan.
@@ -2614,6 +2618,24 @@ export function createServerEnvironmentAtoms<R, E>(
     setScheduledTaskEnabled: createEnvironmentRpcCommand(runtime, {
       label: "environment-data:server:scheduled-task:set-enabled",
       tag: WS_METHODS.scheduledTasksSetEnabled,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    createTask: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:task:create",
+      tag: WS_METHODS.tasksCreate,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    updateTask: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:task:update",
+      tag: WS_METHODS.tasksUpdate,
+      scheduler: configScheduler,
+      concurrency: configConcurrency,
+    }),
+    assignThreadToTask: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:task:assign-thread",
+      tag: WS_METHODS.tasksAssignThread,
       scheduler: configScheduler,
       concurrency: configConcurrency,
     }),
